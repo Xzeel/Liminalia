@@ -1,0 +1,18 @@
+{
+  "biome": {
+    "sounds": [
+      {
+        "name": "liminalia:biome",
+        "stream": false
+      }
+    ]
+  },
+  "dimension": {
+    "sounds": [
+      {
+        "name": "liminalia:dimension",
+        "stream": false
+      }
+    ]
+  }
+}

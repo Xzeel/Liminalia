@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "liminalia",
+  "version": "${version}",
+  "name": "Liminalia",
+  "description": "Cinematic RPG-style title banners for biomes and dimensions.\n\n§e[!] §cIf you find any bugs, please report them to us on the Liminalia GitHub page.",
+  "authors": ["XzeelArcadia", "Lumistra Labs"],
+  "contact": {
+    "homepage": "https://xzeelarcadia.my.id",
+    "sources": "https://github.com/Xzeel/Liminalia",
+    "issues": "https://github.com/Xzeel/Liminalia/issues"
+  },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/liminalia/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["id.xzeelarcadia.liminalia.LiminaliaClient"],
+    "modmenu": ["id.xzeelarcadia.liminalia.integration.LiminaliaModMenu"]
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.discord": "https://discord.gg/SnnbztmqyR"
+      }
+    }
+  },
+  "depends": {
+    "fabricloader": "${fabric_loader_range}",
+    "minecraft": "${minecraft_range}",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
