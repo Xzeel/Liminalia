@@ -6,6 +6,8 @@
 
 package id.xzeelarcadia.liminalia.ui.model;
 
+import id.xzeelarcadia.liminalia.update.UpdateStatus;
+
 public interface UiActions {
     void openUrl(String url);
 
@@ -18,4 +20,6 @@ public interface UiActions {
     String modVersion();
 
     String minecraftVersion();
+
+    UpdateStatus updateStatus();
 }

@@ -51,7 +51,8 @@ tasks.processResources {
     val replacements = mapOf(
         "version" to project.version.toString(),
         "fabric_loader_range" to project.property("fabric_loader_range").toString(),
-        "minecraft_range" to project.property("minecraft_range").toString()
+        "minecraft_range" to project.property("minecraft_range").toString(),
+        "modrinth_slug" to project.property("modrinth_slug").toString()
     )
     inputs.properties(replacements)
     filesMatching("fabric.mod.json") {

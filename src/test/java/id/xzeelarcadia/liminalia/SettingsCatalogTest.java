@@ -16,6 +16,8 @@ import id.xzeelarcadia.liminalia.ui.model.SettingRow;
 import id.xzeelarcadia.liminalia.ui.model.SettingsCatalog;
 import id.xzeelarcadia.liminalia.ui.model.SettingsCategory;
 import id.xzeelarcadia.liminalia.ui.model.UiActions;
+import id.xzeelarcadia.liminalia.update.UpdateStatus;
+import id.xzeelarcadia.liminalia.update.VersionType;
 import id.xzeelarcadia.liminalia.util.UrlValidator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -39,6 +41,7 @@ class SettingsCatalogTest {
         private final List<String> opened = new ArrayList<>();
         private final List<String> copied = new ArrayList<>();
         private int replays;
+        private UpdateStatus status = UpdateStatus.PENDING;
 
         @Override
         public void openUrl(String url) {
@@ -62,12 +65,17 @@ class SettingsCatalogTest {
 
         @Override
         public String modVersion() {
-            return "1.3.0";
+            return "1.3.1";
         }
 
         @Override
         public String minecraftVersion() {
             return "26.3";
+        }
+
+        @Override
+        public UpdateStatus updateStatus() {
+            return status;
         }
     }
 
@@ -101,26 +109,75 @@ class SettingsCatalogTest {
     void everyRowHasLanguageEntries() throws IOException {
         setUp();
         JsonObject lang = language();
-        for (SettingsCategory category : SettingsCategory.values()) {
-            assertTrue(lang.has(category.labelKey()));
-            assertTrue(lang.has(category.descriptionKey()));
-            for (SettingRow row : catalog.rows(category)) {
-                String key = row.key();
-                switch (row) {
-                    case SettingRow.Header _ -> assertTrue(lang.has("liminalia.config.header." + key), key);
-                    case SettingRow.Info _ -> assertTrue(lang.has("liminalia.config.info." + key), key);
-                    case SettingRow.ListEntry _ -> {
-                    }
-                    default -> {
-                        assertTrue(lang.has("liminalia.config.option." + key), key);
-                        assertTrue(lang.has("liminalia.config.desc." + key), key);
-                    }
-                }
-                if (row instanceof SettingRow.Action action) {
-                    assertTrue(lang.has(action.buttonKey()), action.buttonKey());
-                }
+        List<UpdateStatus> statuses = List.of(UpdateStatus.PENDING, UpdateStatus.CURRENT, UpdateStatus.FAILED,
+                UpdateStatus.DISABLED, new UpdateStatus.Available("1.3.2", "https://modrinth.com/project/x/version/y",
+                        VersionType.RELEASE));
+        for (UpdateStatus status : statuses) {
+            actions.status = status;
+            for (SettingsCategory category : SettingsCategory.values()) {
+                assertTrue(lang.has(category.labelKey()));
+                assertTrue(lang.has(category.descriptionKey()));
+                checkLanguage(lang, catalog.rows(category));
             }
         }
+        assertTrue(lang.has("liminalia.update.message"));
+    }
+
+    private static void checkLanguage(JsonObject lang, List<SettingRow> rows) {
+        for (SettingRow row : rows) {
+            String key = row.key();
+            switch (row) {
+                case SettingRow.Header _ -> assertTrue(lang.has("liminalia.config.header." + key), key);
+                case SettingRow.Info _ -> assertTrue(lang.has("liminalia.config.info." + key), key);
+                case SettingRow.ListEntry _ -> {
+                }
+                default -> {
+                    assertTrue(lang.has("liminalia.config.option." + key), key);
+                    assertTrue(lang.has("liminalia.config.desc." + key), key);
+                }
+            }
+            if (row instanceof SettingRow.Action action) {
+                assertTrue(lang.has(action.buttonKey()), action.buttonKey());
+            }
+        }
+    }
+
+    @Test
+    void helpShowsUpdateStateAndOpensTheModrinthPage() {
+        setUp();
+        String page = "https://modrinth.com/project/liminalia/version/Ver12345";
+        actions.status = new UpdateStatus.Available("1.3.2", page, VersionType.RELEASE);
+        List<SettingRow> rows = catalog.rows(SettingsCategory.HELP);
+        SettingRow.Info info = (SettingRow.Info) find(rows, "update_available");
+        assertEquals(List.of("1.3.2"), info.arguments());
+        ((SettingRow.Action) find(rows, "update_open")).run().run();
+        assertEquals(List.of(page), actions.opened);
+
+        actions.status = UpdateStatus.CURRENT;
+        assertNotNull(find(catalog.rows(SettingsCategory.HELP), "update_current"));
+        actions.status = UpdateStatus.PENDING;
+        assertNotNull(find(catalog.rows(SettingsCategory.HELP), "update_checking"));
+    }
+
+    @Test
+    void helpHidesUpdatesWhenDisabledOrFailed() {
+        setUp();
+        for (UpdateStatus status : List.of(UpdateStatus.DISABLED, UpdateStatus.FAILED)) {
+            actions.status = status;
+            assertTrue(catalog.rows(SettingsCategory.HELP).stream().noneMatch(row -> row.key().startsWith("update_")));
+            assertTrue(catalog.rows(SettingsCategory.HELP).stream().noneMatch(row -> row.key().equals("updates")));
+        }
+    }
+
+    @Test
+    void generalHasUpdateCheckerToggleThatResets() {
+        setUp();
+        SettingRow.Toggle toggle = (SettingRow.Toggle) find(catalog.rows(SettingsCategory.GENERAL), "update_checker_enabled");
+        assertTrue(manager.config().general.updateCheckerEnabled);
+        toggle.flip();
+        assertFalse(manager.config().general.updateCheckerEnabled);
+        toggle.reset();
+        assertTrue(manager.config().general.updateCheckerEnabled);
     }
 
     @Test
@@ -243,8 +300,9 @@ class SettingsCatalogTest {
     @Test
     void debugInfoSummarizesWithoutPersonalData() {
         setUp();
-        String info = DebugInfo.build("1.3.0+26.3", "26.3", "0.20.1", "25.0.1", manager.config());
-        assertTrue(info.contains("Liminalia 1.3.0+26.3"));
+        String info = DebugInfo.build("1.3.1+26.3", "26.3", "0.20.1", "25.0.1", manager.config());
+        assertTrue(info.contains("Liminalia 1.3.1+26.3"));
+        assertTrue(info.contains("update_checker=true"));
         assertTrue(info.contains("Minecraft 26.3"));
         assertTrue(info.contains("Fabric Loader 0.20.1"));
         assertFalse(info.contains(directory.toString()));

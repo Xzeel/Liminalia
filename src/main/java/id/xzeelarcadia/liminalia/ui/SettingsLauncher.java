@@ -10,6 +10,7 @@ import id.xzeelarcadia.liminalia.compat.GameCompat;
 import id.xzeelarcadia.liminalia.config.ConfigManager;
 import id.xzeelarcadia.liminalia.title.TitleManager;
 import id.xzeelarcadia.liminalia.ui.model.UiActions;
+import id.xzeelarcadia.liminalia.update.UpdateService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
@@ -19,9 +20,9 @@ public final class SettingsLauncher {
     private final UiActions actions;
     private boolean pending;
 
-    public SettingsLauncher(ConfigManager manager, TitleManager titles) {
+    public SettingsLauncher(ConfigManager manager, TitleManager titles, UpdateService updates) {
         this.manager = manager;
-        this.actions = new MinecraftActions(manager, titles);
+        this.actions = new MinecraftActions(manager, titles, updates);
     }
 
     public Screen create(@Nullable Screen parent) {

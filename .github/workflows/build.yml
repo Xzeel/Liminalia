@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        minecraft: ["26.1", "26.2", "26.3"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -15,8 +19,8 @@ jobs:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v5
-      - run: chmod +x gradlew && ./gradlew build --stacktrace
+      - run: chmod +x gradlew && ./gradlew ":${{ matrix.minecraft }}:build" --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: liminalia
-          path: build/libs/*.jar
+          name: liminalia-${{ matrix.minecraft }}
+          path: versions/${{ matrix.minecraft }}/build/libs/*.jar

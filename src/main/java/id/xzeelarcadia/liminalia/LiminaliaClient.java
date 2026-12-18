@@ -22,6 +22,8 @@ import id.xzeelarcadia.liminalia.title.TitleFactory;
 import id.xzeelarcadia.liminalia.title.TitleManager;
 import id.xzeelarcadia.liminalia.title.TitleRenderer;
 import id.xzeelarcadia.liminalia.ui.SettingsLauncher;
+import id.xzeelarcadia.liminalia.update.UpdateBootstrap;
+import id.xzeelarcadia.liminalia.update.UpdateService;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -75,7 +77,8 @@ public final class LiminaliaClient implements ClientModInitializer {
         BiomeTitleHandler biomes = new BiomeTitleHandler(manager::config, titles, factory);
         DimensionTitleHandler dimensions = new DimensionTitleHandler(manager::config, titles, factory, biomes);
         TitleCoordinator coordinator = new TitleCoordinator(manager::config, titles, particles, biomes, dimensions, suppression);
-        SettingsLauncher launcher = new SettingsLauncher(manager, titles);
+        UpdateService updates = UpdateBootstrap.create(() -> manager.config().general.updateCheckerEnabled);
+        SettingsLauncher launcher = new SettingsLauncher(manager, titles, updates);
         setSettings(launcher);
         LiminaliaCommands commands = new LiminaliaCommands(manager, biomes, dimensions, discovery, titles, launcher);
         LiminaliaKeybinds keybinds = new LiminaliaKeybinds(titles, launcher);
@@ -94,6 +97,7 @@ public final class LiminaliaClient implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((_, client) -> client.execute(coordinator::reset));
         ClientLifecycleEvents.CLIENT_STARTED.register(_ -> keybinds.clearInvalidBindings());
+        ClientLifecycleEvents.CLIENT_STARTED.register(_ -> UpdateBootstrap.startFallback(updates));
         ClientLifecycleEvents.CLIENT_STOPPING.register(_ -> discovery.flush());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> commands.register(dispatcher));
     }

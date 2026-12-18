@@ -13,19 +13,21 @@ import id.xzeelarcadia.liminalia.config.ConfigManager;
 import id.xzeelarcadia.liminalia.title.TitleManager;
 import id.xzeelarcadia.liminalia.ui.model.DebugInfo;
 import id.xzeelarcadia.liminalia.ui.model.UiActions;
+import id.xzeelarcadia.liminalia.update.UpdateService;
+import id.xzeelarcadia.liminalia.update.UpdateStatus;
+import id.xzeelarcadia.liminalia.util.ModInfo;
 import id.xzeelarcadia.liminalia.util.UrlValidator;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
 final class MinecraftActions implements UiActions {
-    private static final String UNKNOWN = "unknown";
-
     private final ConfigManager manager;
     private final TitleManager titles;
+    private final UpdateService updates;
 
-    MinecraftActions(ConfigManager manager, TitleManager titles) {
+    MinecraftActions(ConfigManager manager, TitleManager titles, UpdateService updates) {
         this.manager = manager;
         this.titles = titles;
+        this.updates = updates;
     }
 
     @Override
@@ -48,23 +50,22 @@ final class MinecraftActions implements UiActions {
 
     @Override
     public String debugInfo() {
-        return DebugInfo.build(modVersion(), minecraftVersion(), version("fabricloader"),
-                System.getProperty("java.version", UNKNOWN), manager.config());
+        return DebugInfo.build(modVersion(), minecraftVersion(), ModInfo.version("fabricloader"),
+                System.getProperty("java.version", ModInfo.UNKNOWN), manager.config());
     }
 
     @Override
     public String modVersion() {
-        return version(LiminaliaClient.MOD_ID);
+        return ModInfo.version(LiminaliaClient.MOD_ID);
     }
 
     @Override
     public String minecraftVersion() {
-        return version("minecraft");
+        return ModInfo.version("minecraft");
     }
 
-    private static String version(String modId) {
-        return FabricLoader.getInstance().getModContainer(modId)
-                .map(container -> container.getMetadata().getVersion().getFriendlyString())
-                .orElse(UNKNOWN);
+    @Override
+    public UpdateStatus updateStatus() {
+        return updates.status();
     }
 }

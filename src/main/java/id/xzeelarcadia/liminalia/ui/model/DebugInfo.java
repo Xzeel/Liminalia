@@ -20,7 +20,7 @@ public final class DebugInfo {
                 "Minecraft " + minecraftVersion,
                 "Fabric Loader " + loaderVersion,
                 "Java " + javaVersion,
-                "enabled=" + config.general.enabled,
+                "enabled=" + config.general.enabled + " update_checker=" + config.general.updateCheckerEnabled,
                 "biome: " + summary(config.biomeTitle),
                 "dimension: " + summary(config.dimensionTitle),
                 "discovery=" + config.discovery.enabled + " counter=" + config.discovery.explorationCounter,

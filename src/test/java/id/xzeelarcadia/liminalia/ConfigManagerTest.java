@@ -133,4 +133,19 @@ class ConfigManagerTest {
         assertFalse(manager.loadProfile("missing"));
         assertFalse(manager.hasProfile("Bad Name"));
     }
+
+    @Test
+    void updateCheckerDefaultsOnAndPersists() throws IOException {
+        Path file = directory.resolve("liminalia.json");
+        Files.writeString(file, "{\"general\": {\"enabled\": true}}");
+        ConfigManager manager = new ConfigManager(file);
+        manager.load();
+        assertTrue(manager.config().general.updateCheckerEnabled);
+        manager.config().general.updateCheckerEnabled = false;
+        manager.save();
+        assertTrue(Files.readString(file).contains("\"update_checker_enabled\": false"));
+        ConfigManager reloaded = new ConfigManager(file);
+        reloaded.load();
+        assertFalse(reloaded.config().general.updateCheckerEnabled);
+    }
 }

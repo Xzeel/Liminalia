@@ -15,6 +15,7 @@ import id.xzeelarcadia.liminalia.config.LiminaliaConfig;
 import id.xzeelarcadia.liminalia.config.SupportLinks;
 import id.xzeelarcadia.liminalia.config.SuppressionAction;
 import id.xzeelarcadia.liminalia.config.SuppressionSettings;
+import id.xzeelarcadia.liminalia.update.UpdateStatus;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -71,6 +72,8 @@ public final class SettingsCatalog {
     private static void general(List<SettingRow> rows, GeneralSettings s, GeneralSettings d) {
         rows.add(Rows.toggle("enabled", () -> s.enabled, value -> s.enabled = value, d.enabled));
         rows.add(Rows.toggle("show_on_world_join", () -> s.showOnWorldJoin, value -> s.showOnWorldJoin = value, d.showOnWorldJoin));
+        rows.add(Rows.toggle("update_checker_enabled", () -> s.updateCheckerEnabled, value -> s.updateCheckerEnabled = value,
+                d.updateCheckerEnabled));
         rows.add(Rows.number("biome_stability_ticks", NumberSpec.whole(0, 200, 1),
                 () -> s.biomeStabilityTicks, value -> s.biomeStabilityTicks = (int) value, d.biomeStabilityTicks));
         rows.add(Rows.number("biome_cooldown_ticks", NumberSpec.whole(0, 1200, 10),
@@ -170,6 +173,25 @@ public final class SettingsCatalog {
         }));
     }
 
+    private void updates(List<SettingRow> rows) {
+        switch (actions.updateStatus()) {
+            case UpdateStatus.Available(var version, var url, _) -> {
+                rows.add(Rows.header("updates"));
+                rows.add(Rows.info("update_available", version));
+                rows.add(Rows.action("update_open", OPEN, () -> true, () -> actions.openUrl(url)));
+            }
+            case UpdateStatus.Current _ -> updateNote(rows, "update_current");
+            case UpdateStatus.Pending _ -> updateNote(rows, "update_checking");
+            case UpdateStatus.Disabled _, UpdateStatus.Failed _ -> {
+            }
+        }
+    }
+
+    private static void updateNote(List<SettingRow> rows, String key) {
+        rows.add(Rows.header("updates"));
+        rows.add(Rows.info(key));
+    }
+
     private void help(List<SettingRow> rows) {
         rows.add(Rows.header("support"));
         rows.add(Rows.info("donate_note"));
@@ -179,6 +201,7 @@ public final class SettingsCatalog {
         rows.add(Rows.action("bug_report", OPEN, () -> true, () -> actions.openUrl(SupportLinks.BUG_REPORT)));
         rows.add(Rows.action("copy_debug", "liminalia.ui.copy", () -> true,
                 () -> actions.copyToClipboard(actions.debugInfo())));
+        updates(rows);
         rows.add(Rows.header("about"));
         rows.add(Rows.info("credits_developer"));
         rows.add(Rows.info("credits_inspiration"));

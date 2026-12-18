@@ -194,7 +194,7 @@
   "liminalia.config.info.keybind_where": "The /liminalia settings command also opens this screen.",
   "liminalia.config.info.profiles_note": "Three slots store the whole configuration. Loading replaces your current settings.",
   "liminalia.config.info.donate_note": "Liminalia is free. If you enjoy it, please consider donating.",
-  "liminalia.config.info.credits_developer": "Developer : XzeelArcadia",
+  "liminalia.config.info.credits_developer": "Developer by XzeelArcadia",
   "liminalia.config.info.credits_inspiration": "Inspired by Traveler's Titles by YUNG-GANG.",
   "liminalia.config.info.copyright": "© 2026 XzeelArcadia & Lumistra Labs. All rights reserved.",
   "liminalia.config.info.version": "Liminalia %s · Minecraft %s · Fabric",
@@ -285,5 +285,14 @@
   "liminalia.config.desc.profile_save_2": "Store current settings in slot 2.",
   "liminalia.config.desc.profile_load_2": "Replace settings with slot 2.",
   "liminalia.config.desc.profile_save_3": "Store current settings in slot 3.",
-  "liminalia.config.desc.profile_load_3": "Replace settings with slot 3."
+  "liminalia.config.desc.profile_load_3": "Replace settings with slot 3.",
+  "liminalia.config.option.update_checker_enabled": "Check For Updates",
+  "liminalia.config.desc.update_checker_enabled": "Look for new versions on Modrinth. Nothing is downloaded or installed.",
+  "liminalia.config.header.updates": "Updates",
+  "liminalia.config.info.update_checking": "Checking Modrinth for updates...",
+  "liminalia.config.info.update_current": "Liminalia is up to date.",
+  "liminalia.config.info.update_available": "An update is available: v%s on Modrinth",
+  "liminalia.config.option.update_open": "View Update",
+  "liminalia.config.desc.update_open": "Open the new version on Modrinth.",
+  "liminalia.update.message": "v%s on Modrinth"
 }

@@ -9,6 +9,7 @@ package id.xzeelarcadia.liminalia.config;
 public final class GeneralSettings {
     public boolean enabled = true;
     public boolean showOnWorldJoin = true;
+    public boolean updateCheckerEnabled = true;
     public int biomeStabilityTicks = 10;
     public int biomeCooldownTicks = 60;
     public int biomeRepeatCooldownTicks = 200;
