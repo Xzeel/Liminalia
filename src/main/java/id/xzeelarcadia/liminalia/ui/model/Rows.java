@@ -21,6 +21,10 @@ final class Rows {
         return new SettingRow.Header(key);
     }
 
+    static SettingRow spacer() {
+        return new SettingRow.Spacer();
+    }
+
     static SettingRow info(String key, String... arguments) {
         return new SettingRow.Info(key, List.of(arguments));
     }

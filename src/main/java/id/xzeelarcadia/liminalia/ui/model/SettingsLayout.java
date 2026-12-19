@@ -7,17 +7,20 @@
 package id.xzeelarcadia.liminalia.ui.model;
 
 public record SettingsLayout(Rect panel, Rect sidebar, Rect doneButton, Rect resetButton, Rect content,
-                             int entriesTop, int entryHeight, int rowTop, int rowHeight, int visibleRows,
-                             int controlX, int controlWidth) {
+                             int entriesTop, int entryHeight, int rowTop, int controlX, int controlWidth) {
+    public static final int LINE_HEIGHT = 10;
+    public static final int MIN_ROW_HEIGHT = 26;
+
     private static final int MARGIN = 4;
     private static final int MAX_PANEL_WIDTH = 560;
     private static final int MAX_PANEL_HEIGHT = 300;
     private static final int HEADER_HEIGHT = 34;
     private static final int PADDING = 8;
-    private static final int ROW_HEIGHT = 26;
     private static final int BUTTON_HEIGHT = 16;
+    private static final int SCROLLBAR_GUTTER = 8;
+    private static final int TEXT_INSET = 6;
 
-    public static SettingsLayout compute(int screenWidth, int screenHeight, int categoryCount) {
+    public static SettingsLayout compute(int screenWidth, int screenHeight, int categoryCount, int descriptionLines) {
         int panelWidth = Math.clamp(screenWidth - MARGIN * 2, 1, MAX_PANEL_WIDTH);
         int panelHeight = Math.clamp(screenHeight - MARGIN * 2, 1, MAX_PANEL_HEIGHT);
         Rect panel = new Rect((screenWidth - panelWidth) / 2, (screenHeight - panelHeight) / 2, panelWidth, panelHeight);
@@ -33,28 +36,43 @@ public record SettingsLayout(Rect panel, Rect sidebar, Rect doneButton, Rect res
 
         int contentX = sidebar.right() + PADDING;
         Rect content = new Rect(contentX, panel.y() + PADDING, panel.right() - contentX - PADDING, panelHeight - PADDING * 2);
-        int rowTop = content.y() + HEADER_HEIGHT;
-        int visibleRows = Math.max(1, (content.bottom() - rowTop) / ROW_HEIGHT);
+        int rowTop = content.y() + HEADER_HEIGHT + (Math.max(1, descriptionLines) - 1) * LINE_HEIGHT;
         int preferredControlWidth = content.width() / 5 * 2;
         int controlWidth = Math.clamp(preferredControlWidth, 90, 170);
         int controlX = content.right() - controlWidth - 8;
         return new SettingsLayout(panel, sidebar, done, reset, content, entriesTop, entryHeight,
-                rowTop, ROW_HEIGHT, visibleRows, controlX, controlWidth);
+                rowTop, controlX, controlWidth);
     }
 
     public Rect entry(int index) {
         return new Rect(sidebar.x() + 4, entriesTop + index * entryHeight, sidebar.width() - 8, entryHeight);
     }
 
-    public Rect row(int slot) {
-        return new Rect(content.x(), rowY(slot), content.width() - 8, rowHeight - 2);
+    public Rect row(int y, int height) {
+        return new Rect(content.x(), y, content.width() - SCROLLBAR_GUTTER, height - 2);
     }
 
-    public Rect bar(int slot) {
-        return new Rect(controlX + 20, rowY(slot) + 3, controlWidth - 40, 20);
+    public Rect bar(int y) {
+        return new Rect(controlX + 20, y + 3, controlWidth - 40, 20);
     }
 
-    public int rowY(int slot) {
-        return rowTop + slot * rowHeight;
+    public int rowAreaHeight() {
+        return Math.max(1, content.bottom() - rowTop);
+    }
+
+    public int separatorY() {
+        return rowTop - 7;
+    }
+
+    public int textWidth() {
+        return content.width() - SCROLLBAR_GUTTER - TEXT_INSET * 2;
+    }
+
+    public int labelWidth() {
+        return controlX - content.x() - TEXT_INSET - 8;
+    }
+
+    public int textX() {
+        return content.x() + TEXT_INSET;
     }
 }

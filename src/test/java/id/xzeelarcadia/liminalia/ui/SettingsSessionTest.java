@@ -19,22 +19,22 @@ class SettingsSessionTest {
     void scrollStaysInsideContent() {
         SettingsSession session = new SettingsSession(null);
         assertNull(session.parent());
-        assertFalse(session.scrollBy(-1, 20, 5));
-        assertTrue(session.scrollBy(1, 20, 5));
+        assertFalse(session.scrollBy(-1, 15));
+        assertTrue(session.scrollBy(1, 15));
         assertEquals(1, session.scroll());
-        assertTrue(session.scrollBy(100, 20, 5));
+        assertTrue(session.scrollBy(100, 15));
         assertEquals(15, session.scroll());
-        assertFalse(session.scrollBy(1, 20, 5));
-        session.clampScroll(8, 5);
+        assertFalse(session.scrollBy(1, 15));
+        session.clampScroll(3);
         assertEquals(3, session.scroll());
-        session.clampScroll(2, 5);
+        session.clampScroll(0);
         assertEquals(0, session.scroll());
     }
 
     @Test
     void selectingCategoryResetsScrollAndConfirmation() {
         SettingsSession session = new SettingsSession(null);
-        session.scrollBy(3, 20, 5);
+        session.scrollBy(3, 15);
         session.armReset();
         assertTrue(session.resetArmed());
         session.select(SettingsCategory.DISCOVERY);

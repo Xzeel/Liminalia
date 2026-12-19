@@ -10,7 +10,7 @@ public final class SupportLinks {
     public static final String DONATE = "https://saweria.co/XzeelArcadia";
     public static final String DISCORD = "https://discord.gg/SnnbztmqyR";
     public static final String WIKI = "https://xzeelarcadia.my.id";
-    public static final String BUG_REPORT = "https://github.com/Xzeel/Liminalia/issues";
+    public static final String BUG_REPORT = "https://github.com/Xzeel/Liminaliaa/issues";
 
     private SupportLinks() {
     }

@@ -10,6 +10,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import id.xzeelarcadia.liminalia.compat.GameCompat;
 import id.xzeelarcadia.liminalia.config.ConfigManager;
 import id.xzeelarcadia.liminalia.ui.model.Rect;
+import id.xzeelarcadia.liminalia.ui.model.RowFlow;
 import id.xzeelarcadia.liminalia.ui.model.SettingRow;
 import id.xzeelarcadia.liminalia.ui.model.SettingsCatalog;
 import id.xzeelarcadia.liminalia.ui.model.SettingsCategory;
@@ -27,6 +28,7 @@ import net.minecraft.sounds.SoundEvents;
 import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -44,9 +46,14 @@ final class LiminaliaSettingsScreen extends Screen {
     private final UiActions actions;
     private final SettingsCatalog catalog;
     private final List<BarHit> bars = new ArrayList<>();
-    private SettingsLayout layout = SettingsLayout.compute(0, 0, SettingsCategory.values().length);
+    private SettingsLayout layout = SettingsLayout.compute(0, 0, SettingsCategory.values().length, 1);
     private SettingsPainter painter;
     private List<SettingRow> rows = List.of();
+    private List<RowText> texts = List.of();
+    private List<RowFlow.Placed> placed = List.of();
+    private List<String> description = List.of();
+    private int maxScroll;
+    private int totalHeight;
 
     LiminaliaSettingsScreen(SettingsSession session, ConfigManager manager, UiActions actions) {
         super(Component.translatable("liminalia.config.title"));
@@ -59,14 +66,20 @@ final class LiminaliaSettingsScreen extends Screen {
     @Override
     protected void init() {
         painter = new SettingsPainter(font);
-        layout = SettingsLayout.compute(width, height, SettingsCategory.values().length);
+        int categoryCount = SettingsCategory.values().length;
+        SettingsLayout base = SettingsLayout.compute(width, height, categoryCount, 1);
+        description = painter.wrapDescription(session.category(), base);
+        layout = description.size() <= 1 ? base : SettingsLayout.compute(width, height, categoryCount, description.size());
         rows = catalog.rows(session.category());
-        session.clampScroll(rows.size(), layout.visibleRows());
+        texts = rows.stream().map(row -> painter.measure(row, layout)).toList();
+        int[] heights = texts.stream().mapToInt(RowText::height).toArray();
+        totalHeight = Arrays.stream(heights).sum();
+        maxScroll = RowFlow.maxScroll(heights, layout.rowAreaHeight());
+        session.clampScroll(maxScroll);
+        placed = RowFlow.place(heights, session.scroll(), layout.rowTop(), layout.rowAreaHeight());
         bars.clear();
-        int first = session.scroll();
-        int last = Math.min(rows.size(), first + layout.visibleRows());
-        for (int index = first; index < last; index++) {
-            addControls(rows.get(index), index - first);
+        for (RowFlow.Placed item : placed) {
+            addControls(rows.get(item.index()), item.y());
         }
     }
 
@@ -79,13 +92,14 @@ final class LiminaliaSettingsScreen extends Screen {
     @NullMarked
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-        painter.frame(graphics, layout, session.category(), mouseX, mouseY, session.resetArmed());
-        int first = session.scroll();
-        int last = Math.min(rows.size(), first + layout.visibleRows());
-        for (int index = first; index < last; index++) {
-            painter.row(graphics, layout, rows.get(index), index - first, mouseX, mouseY);
+        painter.frame(graphics, layout, session.category(), description, mouseX, mouseY, session.resetArmed());
+        Rect content = layout.content();
+        graphics.enableScissor(content.x(), layout.rowTop(), content.right(), content.bottom());
+        for (RowFlow.Placed item : placed) {
+            painter.row(graphics, layout, rows.get(item.index()), texts.get(item.index()), item.y(), mouseX, mouseY);
         }
-        painter.scrollbar(graphics, layout, first, rows.size());
+        graphics.disableScissor();
+        painter.scrollbar(graphics, layout, session.scroll(), maxScroll, totalHeight);
         super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
@@ -101,7 +115,7 @@ final class LiminaliaSettingsScreen extends Screen {
     @NullMarked
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        if (scrollY != 0.0 && session.scrollBy((int) -Math.signum(scrollY), rows.size(), layout.visibleRows())) {
+        if (scrollY != 0.0 && session.scrollBy((int) -Math.signum(scrollY), maxScroll)) {
             rebuild();
             return true;
         }
@@ -157,10 +171,10 @@ final class LiminaliaSettingsScreen extends Screen {
         GameCompat.setScreen(minecraft, new LiminaliaSettingsScreen(session, manager, actions));
     }
 
-    private void addControls(SettingRow row, int slot) {
+    private void addControls(SettingRow row, int rowY) {
         int controlX = layout.controlX();
         int controlWidth = layout.controlWidth();
-        int y = layout.rowY(slot) + 3;
+        int y = rowY + 3;
         switch (row) {
             case SettingRow.Toggle toggle -> addButton(onOff(toggle.get().getAsBoolean()), controlX, y, controlWidth, () -> {
                 toggle.flip();
@@ -170,7 +184,7 @@ final class LiminaliaSettingsScreen extends Screen {
                 choice.cycle();
                 rebuild();
             });
-            case SettingRow.Numeric numeric -> addNumeric(numeric, slot, y);
+            case SettingRow.Numeric numeric -> addNumeric(numeric, rowY, y);
             case SettingRow.TextField field -> addText(field, y);
             case SettingRow.Action action -> addAction(action, y);
             case SettingRow.ListInput input -> addListInput(input, y);
@@ -179,12 +193,12 @@ final class LiminaliaSettingsScreen extends Screen {
                         entry.remove().run();
                         rebuild();
                     });
-            case SettingRow.Header _, SettingRow.Info _ -> {
+            case SettingRow.Header _, SettingRow.Info _, SettingRow.Spacer _ -> {
             }
         }
     }
 
-    private void addNumeric(SettingRow.Numeric numeric, int slot, int y) {
+    private void addNumeric(SettingRow.Numeric numeric, int rowY, int y) {
         int controlX = layout.controlX();
         addButton(Component.literal("-"), controlX, y, STEP_WIDTH, () -> {
             numeric.step(-1);
@@ -194,7 +208,7 @@ final class LiminaliaSettingsScreen extends Screen {
             numeric.step(1);
             rebuild();
         });
-        bars.add(new BarHit(layout.bar(slot), numeric));
+        bars.add(new BarHit(layout.bar(rowY), numeric));
     }
 
     private void addText(SettingRow.TextField field, int y) {

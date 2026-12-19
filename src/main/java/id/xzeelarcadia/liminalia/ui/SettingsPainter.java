@@ -12,6 +12,7 @@ import id.xzeelarcadia.liminalia.ui.model.SettingsCategory;
 import id.xzeelarcadia.liminalia.ui.model.SettingsLayout;
 import id.xzeelarcadia.liminalia.util.ColorUtil;
 import id.xzeelarcadia.liminalia.util.TextFit;
+import id.xzeelarcadia.liminalia.util.TextWrap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -19,6 +20,7 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
+import java.util.List;
 import java.util.OptionalInt;
 
 final class SettingsPainter {
@@ -26,6 +28,8 @@ final class SettingsPainter {
     private static final String DESCRIPTION_PREFIX = "liminalia.config.desc.";
     private static final String HEADER_PREFIX = "liminalia.config.header.";
     private static final String INFO_PREFIX = "liminalia.config.info.";
+    private static final int LINE = SettingsLayout.LINE_HEIGHT;
+    private static final int HEADER_ROW_HEIGHT = 29;
 
     private final Font font;
 
@@ -33,8 +37,41 @@ final class SettingsPainter {
         this.font = font;
     }
 
+    List<String> wrapDescription(SettingsCategory category, SettingsLayout base) {
+        return wrap(translate(category.descriptionKey()), base.content().width() - 12);
+    }
+
+    RowText measure(SettingRow row, SettingsLayout layout) {
+        int fullWidth = layout.textWidth();
+        int labelWidth = layout.labelWidth();
+        return switch (row) {
+            case SettingRow.Header _ -> {
+                List<String> lines = wrap(translate(HEADER_PREFIX + row.key()), fullWidth);
+                yield new RowText(lines, List.of(), HEADER_ROW_HEIGHT + (lines.size() - 1) * LINE);
+            }
+            case SettingRow.Info(_, var arguments) -> {
+                String message = Component.translatable(INFO_PREFIX + row.key(), arguments.toArray()).getString();
+                List<String> lines = wrap(message, fullWidth);
+                yield new RowText(lines, List.of(), lines.size() * LINE);
+            }
+            case SettingRow.Spacer _ -> new RowText(List.of(), List.of(), LINE);
+            case SettingRow.ListEntry entry -> {
+                List<String> lines = wrap(entry.value(), labelWidth);
+                yield new RowText(lines, List.of(), Math.max(SettingsLayout.MIN_ROW_HEIGHT, 16 + lines.size() * LINE));
+            }
+            default -> {
+                List<String> title = wrap(translate(LABEL_PREFIX + row.key()), labelWidth);
+                String description = describe(row.key());
+                List<String> body = description.isEmpty() ? List.of() : wrap(description, labelWidth);
+                int top = 4 + title.size() * LINE;
+                int bottom = body.isEmpty() ? top + 2 : top + 2 + body.size() * LINE;
+                yield new RowText(title, body, Math.max(SettingsLayout.MIN_ROW_HEIGHT, bottom));
+            }
+        };
+    }
+
     void frame(GuiGraphicsExtractor graphics, SettingsLayout layout, SettingsCategory current,
-               int mouseX, int mouseY, boolean resetArmed) {
+               List<String> description, int mouseX, int mouseY, boolean resetArmed) {
         Rect panel = layout.panel();
         graphics.fill(panel.x() - 1, panel.y() - 1, panel.right() + 1, panel.bottom() + 1, UiPalette.BORDER);
         graphics.fill(panel.x(), panel.y(), panel.right(), panel.bottom(), UiPalette.PANEL);
@@ -53,58 +90,62 @@ final class SettingsPainter {
 
         Rect content = layout.content();
         gradient(graphics, translate(current.labelKey()), content.x() + 6, content.y() + 2, false);
-        text(graphics, fit(translate(current.descriptionKey()), content.width() - 12),
-                content.x() + 6, content.y() + 14, UiPalette.MUTED);
-        graphics.fill(content.x(), content.y() + 27, content.right(), content.y() + 28, UiPalette.BORDER);
+        lines(graphics, description, content.x() + 6, content.y() + 14, UiPalette.MUTED);
+        graphics.fill(content.x(), layout.separatorY(), content.right(), layout.separatorY() + 1, UiPalette.BORDER);
     }
 
-    void scrollbar(GuiGraphicsExtractor graphics, SettingsLayout layout, int scroll, int rowCount) {
-        int visible = layout.visibleRows();
-        if (rowCount <= visible) {
+    void scrollbar(GuiGraphicsExtractor graphics, SettingsLayout layout, int scroll, int maxScroll, int totalHeight) {
+        if (maxScroll <= 0) {
             return;
         }
-        int trackTop = layout.rowTop();
-        int trackHeight = visible * layout.rowHeight();
+        int trackHeight = layout.rowAreaHeight();
         int x = layout.content().right() - 4;
-        graphics.fill(x, trackTop, x + 3, trackTop + trackHeight, UiPalette.TRACK);
-        int thumbHeight = Math.max(10, trackHeight * visible / rowCount);
+        graphics.fill(x, layout.rowTop(), x + 3, layout.rowTop() + trackHeight, UiPalette.TRACK);
+        int thumbHeight = Math.clamp((long) trackHeight * trackHeight / Math.max(1, totalHeight), 10, trackHeight);
         int travel = trackHeight - thumbHeight;
-        int thumbTop = trackTop + travel * scroll / (rowCount - visible);
+        int thumbTop = layout.rowTop() + travel * scroll / maxScroll;
         graphics.fill(x, thumbTop, x + 3, thumbTop + thumbHeight, UiPalette.ACCENT);
     }
 
-    void row(GuiGraphicsExtractor graphics, SettingsLayout layout, SettingRow row, int slot, int mouseX, int mouseY) {
-        Rect area = layout.row(slot);
-        int left = area.x() + 6;
-        int y = area.y();
-        int labelWidth = layout.controlX() - left - 8;
-        if (row instanceof SettingRow.Header(var headerKey)) {
-            text(graphics, fit(translate(HEADER_PREFIX + headerKey), area.width() - 12), left, y + 9, UiPalette.ACCENT);
-            graphics.fill(area.x(), y + area.height() - 1, area.right(), y + area.height(), UiPalette.BORDER);
-            return;
+    void row(GuiGraphicsExtractor graphics, SettingsLayout layout, SettingRow row, RowText text, int y,
+             int mouseX, int mouseY) {
+        Rect area = layout.row(y, text.height());
+        int left = layout.textX();
+        switch (row) {
+            case SettingRow.Header _ -> {
+                lines(graphics, text.title(), left, y + 9, UiPalette.ACCENT);
+                graphics.fill(area.x(), area.bottom() - 1, area.right(), area.bottom(), UiPalette.BORDER);
+            }
+            case SettingRow.Info _ -> lines(graphics, text.title(), left, y, UiPalette.MUTED);
+            case SettingRow.Spacer _ -> {
+            }
+            case SettingRow.ListEntry _ -> {
+                hover(graphics, area, mouseX, mouseY);
+                lines(graphics, text.title(), left, y + 9, UiPalette.TEXT);
+            }
+            default -> {
+                hover(graphics, area, mouseX, mouseY);
+                lines(graphics, text.title(), left, y + 4, UiPalette.TEXT);
+                lines(graphics, text.body(), left, y + 5 + text.title().size() * LINE, UiPalette.MUTED);
+                switch (row) {
+                    case SettingRow.Numeric numeric -> bar(graphics, layout.bar(y), numeric);
+                    case SettingRow.TextField field -> swatch(graphics, layout, y, field);
+                    default -> {
+                    }
+                }
+            }
         }
-        if (row instanceof SettingRow.Info(var infoKey, var arguments)) {
-            String message = Component.translatable(INFO_PREFIX + infoKey, arguments.toArray()).getString();
-            text(graphics, fit(message, area.width() - 12), left, y + 9, UiPalette.MUTED);
-            return;
-        }
+    }
+
+    private void hover(GuiGraphicsExtractor graphics, Rect area, int mouseX, int mouseY) {
         if (area.contains(mouseX, mouseY)) {
             graphics.fill(area.x(), area.y(), area.right(), area.bottom(), UiPalette.ROW_HOVER);
         }
-        if (row instanceof SettingRow.ListEntry entry) {
-            text(graphics, fit(entry.value(), labelWidth), left, y + 9, UiPalette.TEXT);
-            return;
-        }
-        text(graphics, fit(translate(LABEL_PREFIX + row.key()), labelWidth), left, y + 4, UiPalette.TEXT);
-        String description = describe(row.key());
-        if (!description.isEmpty()) {
-            text(graphics, fit(description, labelWidth), left, y + 15, UiPalette.MUTED);
-        }
-        switch (row) {
-            case SettingRow.Numeric numeric -> bar(graphics, layout.bar(slot), numeric);
-            case SettingRow.TextField field -> swatch(graphics, layout, slot, field);
-            default -> {
-            }
+    }
+
+    private void lines(GuiGraphicsExtractor graphics, List<String> lines, int x, int y, int color) {
+        for (int index = 0; index < lines.size(); index++) {
+            text(graphics, lines.get(index), x, y + index * LINE, color);
         }
     }
 
@@ -116,13 +157,13 @@ final class SettingsPainter {
         centered(graphics, rect, numeric.display(), UiPalette.TEXT);
     }
 
-    private void swatch(GuiGraphicsExtractor graphics, SettingsLayout layout, int slot, SettingRow.TextField field) {
+    private void swatch(GuiGraphicsExtractor graphics, SettingsLayout layout, int rowY, SettingRow.TextField field) {
         if (!field.rule().color()) {
             return;
         }
         OptionalInt rgb = ColorUtil.parseRgb(field.get().get());
         int x = layout.controlX();
-        int y = layout.rowY(slot) + 7;
+        int y = rowY + 7;
         graphics.fill(x, y, x + 12, y + 12, UiPalette.BORDER);
         graphics.fill(x + 1, y + 1, x + 11, y + 11, rgb.isPresent() ? 0xFF000000 | rgb.getAsInt() : UiPalette.TRACK);
     }
@@ -183,6 +224,10 @@ final class SettingsPainter {
 
     private String fit(String value, int maxWidth) {
         return TextFit.fit(value, maxWidth, this::width);
+    }
+
+    private List<String> wrap(String value, int maxWidth) {
+        return TextWrap.wrap(value, maxWidth, this::width);
     }
 
     private static String translate(String key) {

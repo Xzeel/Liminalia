@@ -203,9 +203,12 @@ public final class SettingsCatalog {
                 () -> actions.copyToClipboard(actions.debugInfo())));
         updates(rows);
         rows.add(Rows.header("about"));
+        rows.add(Rows.info("about_description"));
+        rows.add(Rows.spacer());
         rows.add(Rows.info("credits_developer"));
         rows.add(Rows.info("credits_inspiration"));
         rows.add(Rows.info("copyright"));
+        rows.add(Rows.spacer());
         rows.add(Rows.info("version", actions.modVersion(), actions.minecraftVersion()));
     }
 }

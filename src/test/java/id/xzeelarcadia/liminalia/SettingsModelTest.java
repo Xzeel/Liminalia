@@ -110,11 +110,15 @@ class SettingsModelTest {
         int count = SettingsCategory.values().length;
         int[][] sizes = {{320, 180}, {427, 240}, {480, 270}, {640, 360}, {960, 540}, {1920, 1080}};
         for (int[] size : sizes) {
-            SettingsLayout layout = SettingsLayout.compute(size[0], size[1], count);
+            SettingsLayout layout = SettingsLayout.compute(size[0], size[1], count, 1);
             Rect screen = new Rect(0, 0, size[0], size[1]);
             assertTrue(contains(screen, layout.panel()));
-            assertTrue(layout.visibleRows() >= 1);
-            assertTrue(layout.rowY(layout.visibleRows() - 1) + layout.rowHeight() <= layout.content().bottom());
+            assertTrue(layout.rowAreaHeight() >= 1);
+            assertTrue(layout.rowTop() + layout.rowAreaHeight() <= layout.content().bottom());
+            assertTrue(layout.rowTop() + SettingsLayout.MIN_ROW_HEIGHT <= layout.content().bottom() || size[1] < 220);
+            SettingsLayout tall = SettingsLayout.compute(size[0], size[1], count, 3);
+            assertEquals(layout.rowTop() + 2 * SettingsLayout.LINE_HEIGHT, tall.rowTop());
+            assertTrue(tall.rowAreaHeight() >= 1);
             assertTrue(layout.controlX() > layout.content().x());
             assertTrue(layout.controlX() + layout.controlWidth() <= layout.content().right());
             for (int index = 0; index < count; index++) {

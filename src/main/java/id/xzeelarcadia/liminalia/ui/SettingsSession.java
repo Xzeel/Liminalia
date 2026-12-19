@@ -50,13 +50,13 @@ final class SettingsSession {
         resetArmed = false;
     }
 
-    void clampScroll(int rowCount, int visibleRows) {
-        scroll = Math.clamp(scroll, 0, Math.max(0, rowCount - visibleRows));
+    void clampScroll(int maxScroll) {
+        scroll = Math.clamp(scroll, 0, Math.max(0, maxScroll));
     }
 
-    boolean scrollBy(int delta, int rowCount, int visibleRows) {
+    boolean scrollBy(int delta, int maxScroll) {
         int before = scroll;
-        scroll = Math.clamp((long) scroll + delta, 0, Math.max(0, rowCount - visibleRows));
+        scroll = Math.clamp((long) scroll + delta, 0, Math.max(0, maxScroll));
         return scroll != before;
     }
 }

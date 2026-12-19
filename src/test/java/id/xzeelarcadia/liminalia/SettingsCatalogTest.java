@@ -129,6 +129,8 @@ class SettingsCatalogTest {
             switch (row) {
                 case SettingRow.Header _ -> assertTrue(lang.has("liminalia.config.header." + key), key);
                 case SettingRow.Info _ -> assertTrue(lang.has("liminalia.config.info." + key), key);
+                case SettingRow.Spacer _ -> {
+                }
                 case SettingRow.ListEntry _ -> {
                 }
                 default -> {
@@ -247,6 +249,15 @@ class SettingsCatalogTest {
         input.list().add("plains");
         catalog.resetCategory(SettingsCategory.BLACKLIST);
         assertTrue(manager.config().blacklist.biomes.isEmpty());
+    }
+
+    @Test
+    void aboutSectionKeepsDescriptionAndSpacing() {
+        setUp();
+        List<String> keys = catalog.rows(SettingsCategory.HELP).stream().map(SettingRow::key).toList();
+        int about = keys.indexOf("about");
+        assertEquals(List.of("about", "about_description", "spacer", "credits_developer", "credits_inspiration",
+                "copyright", "spacer", "version"), keys.subList(about, about + 8));
     }
 
     @Test

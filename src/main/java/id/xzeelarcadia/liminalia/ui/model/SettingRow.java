@@ -25,6 +25,13 @@ public sealed interface SettingRow {
     record Info(String key, List<String> arguments) implements SettingRow {
     }
 
+    record Spacer() implements SettingRow {
+        @Override
+        public String key() {
+            return "spacer";
+        }
+    }
+
     record Toggle(String key, BooleanSupplier get, Consumer<Boolean> set, boolean defaultValue)
             implements SettingRow {
         public void flip() {
